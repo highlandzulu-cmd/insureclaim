@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="login">
+  <div class="hero">
+    <div class="row"><span class="logo">IC</span><b>InsureClaim</b></div>
+    <p class="small muted">AI AND RAG BASED INSURANCE CLAIM MANAGEMENT</p>
+    <h1>Every claim on record.<br>Every decision explained.</h1>
+    <p class="muted">One workspace for customers, vehicles, policies, claims and evidence, reviewed by an authorised officer with a clear audit trail.</p>
+    <p class="small muted">PostgreSQL 16 · pgvector · Row Level Security · Local LLM</p>
+  </div>
+  <div class="side">
+    <h1>Welcome back</h1><p class="sub">Choose your role to continue.</p>
+    {% for category, text in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ text }}</div>{% endfor %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="roles">
+      {% for value, name, about, demo in [('customer','Customer','Policies, claims and status','rahul@gmail.com'),
+           ('officer','Claims Officer','Review evidence and decide','officer@insureclaim.in'),
+           ('admin','Administrator','Users, knowledge and audit','admin@insureclaim.in')] %}
+        <label><input type="radio" name="role" value="{{ value }}" data-demo="{{ demo }}" {{ 'checked' if role == value }}><b>{{ name }}</b><span class="small muted">{{ about }}</span></label>
+      {% endfor %}
+      </div>
+      <label for="email">Email address</label><input id="email" name="email" type="email" required value="{{ request.form.get('email','') }}">
+      <label for="password">Password</label><input id="password" name="password" type="password" required>
+      <p class="row between"><button>Sign in to InsureClaim →</button><a href="/register">New customer? Register</a></p>
+    </form>
+    <p class="small muted">Demo data only. Picking a role fills in its sample email; the demo password is in README.md. Passwords are stored as salted hashes.</p>
+  </div>
+</div>
+<script>
+document.querySelectorAll('[name=role]').forEach(r => r.onchange = () => document.getElementById('email').value = r.dataset.demo);
+</script>
+{% endblock %}

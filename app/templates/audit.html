@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit log</h1><p class="sub">Written by database triggers. Append-only and hash-chained: each row stores a SHA-256 of itself and the row before it.</p>
+{% if broken %}<div class="flash bad"><b>Tampering detected</b> at log entry #{{ broken.broken_log_id }}.</div>
+{% else %}<div class="flash good">Hash chain verified: all {{ total }} entries are intact.</div>{% endif %}
+<div class="card scroll"><table><tr><th>#</th><th>When</th><th>User</th><th>Operation</th><th>Changes (old → new)</th><th>Hash</th></tr>
+{% for l in logs %}<tr><td>{{ l.log_id }}</td><td>{{ l.logged_at.astimezone().strftime('%d %b %H:%M:%S') }}</td><td>{{ l.actor }}</td><td>{{ l.operation }}<br><span class="muted small">{{ l.table_name }} #{{ l.record_id }}</span></td>
+<td><details><summary>{{ l.changes|length }} field(s)</summary>{% for k, old, new in l.changes %}<div class="code">{{ k }}: {{ old if old is not none else '∅' }} → {{ new if new is not none else '∅' }}</div>{% endfor %}</details></td>
+<td class="code muted">{{ l.row_hash[:12] }}…</td></tr>{% endfor %}</table></div>
+{% endblock %}

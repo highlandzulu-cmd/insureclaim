@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "macros.html" import badge, claim_table %}
+{% block content %}
+<div class="row between"><div><h1>My policies</h1><p class="sub">Welcome, {{ user.name }}.</p></div><div class="row"><a class="btn ghost" href="/centres">Find a garage or branch</a><a class="btn" href="/claims/new">File a claim</a></div></div>
+<div class="grid">
+{% for p in policies %}
+<div class="card"><div class="row between"><h2>{{ p.manufacturer }} {{ p.model }}</h2>{{ badge(p.status) }}</div>
+<p><span class="code">{{ p.registration_no }}</span> · {{ p.year }}<br>{{ p.product }} · <span class="code">{{ p.policy_number }}</span><br>
+{{ p.start_date|d }} to {{ p.end_date|d }}</p>
+<p class="small muted">{{ p.cover or 'No coverage rows' }}<br>Deductible {{ p.deductible|inr }}{{ ' · zero depreciation' if p.zero_dep }}</p></div>
+{% else %}<div class="card"><h2>No policy yet</h2><p class="muted">Ask a claims officer or administrator to issue a policy for your vehicle.</p></div>
+{% endfor %}
+</div>
+<div class="card"><h2>My claims</h2>{{ claim_table(claims, false) }}</div>
+{% endblock %}

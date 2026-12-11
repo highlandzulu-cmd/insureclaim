@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import rows_table %}
+{% block content %}
+<p><a href="/lab">← DBMS Lab</a></p><h1>Schema explorer</h1><p class="sub">Read live from the PostgreSQL system catalogs: {{ tables|length }} tables, {{ triggers|length }} triggers, {{ views|length }} views, {{ indexes|length }} indexes.</p>
+<div class="grid">{% for t in tables %}
+<div class="card"><h2>{{ t.name }} <span class="muted small">{% if t.rows is not none %}{{ t.rows }} rows{% endif %}{{ ' · RLS' if t.rls }}</span></h2>
+<table>{% for c in t.columns %}<tr><td class="code">{{ c.col }}</td><td class="code muted">{{ c.type }}{{ ' not null' if c.attnotnull }}</td></tr>{% endfor %}</table>
+<details><summary>{{ t.constraints|length }} constraints</summary>{% for k in t.constraints %}<div class="code" style="margin:5px 0">{{ k.def }}</div>{% endfor %}</details></div>{% endfor %}</div>
+<div class="card"><h2>Triggers</h2>{{ rows_table(triggers) }}</div><div class="card"><h2>Views</h2>{{ rows_table(views) }}</div><div class="card"><h2>Indexes</h2>{{ rows_table(indexes) }}</div>
+{% endblock %}

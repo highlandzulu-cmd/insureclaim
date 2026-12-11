@@ -1,0 +1,74 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block content %}
+{% set open = c.status in ['Submitted','Under Review'] %}
+<div class="row between"><div><h1>{{ c.claim_no }} · {{ 'Evidence Consistency Report' if staff else 'Claim status' }}</h1>
+<p class="sub">{{ c.customer }} · {{ c.vehicle }} {{ c.registration_no }} · {{ c.policy_number }} · incident {{ c.incident_date|d }} · claimed {{ c.claimed_amount|inr }}</p></div>{{ badge(c.status) }}</div>
+<div class="steps">
+<span class="done">1. Registered ✓</span>
+<span class="{{ 'done' if evidence }}">2. Evidence ({{ evidence|length }})</span>
+<span class="{{ 'done' if extracted }}">3. OCR extraction</span>
+<span class="{{ 'done' if verification }}">4. Consistency check</span>
+<span class="{{ 'done' if c.status != 'Submitted' }}">5. Officer review</span>
+<span class="{{ 'done' if not open }}">6. Decision</span>
+<span class="{{ 'done' if c.payment_status == 'Paid' }}">7. Settlement paid</span>
+</div>
+
+{% if summary %}
+<div class="verdict {{ summary.level }}">
+{% if staff %}{% set s = verification.consistency_score|round|int %}<div class="score"><b>{{ s }}</b><span>out of 100</span></div>{% endif %}
+<div><h2>{{ summary.title }}</h2>{% if summary.points %}<ul>{% for point in summary.points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
+{% if staff %}<p class="small muted">An aid for your decision, not proof of fraud.</p>{% endif %}</div></div>
+{% endif %}
+<div class="card"><h2>What happened</h2><p>{{ c.description }}</p>
+<p class="small muted">{{ c.claim_type }} · {{ c.incident_location }} · filed {{ c.filed_at|d }}{% if c.centre %} · {{ c.centre }}{% endif %}</p></div>
+
+<div class="card"><h2>Decision and settlement</h2>
+{% for d in decisions %}<p>{{ badge(d.decision) }} {{ d.reason }} <span class="small muted">— {{ d.officer or 'Claims officer' }}, {{ d.decision_date|d }}</span></p>
+{% else %}<p class="muted">No decision yet.</p>{% endfor %}
+{% if c.approved_amount is not none %}<p>Approved amount <b>{{ c.approved_amount|inr }}</b> · payment {{ badge(c.payment_status) }} {{ c.payment_date|d if c.payment_date }}</p>{% endif %}
+{% if 'claims.decide' in user.permissions %}
+<p class="small muted">Payable limit from estimate_payable(): <b>{{ payable|inr }}</b> = min(claimed, cover) less depreciation and deductible.</p>
+{% if open %}
+<form method="post" action="/claims/{{ c.claim_id }}/decide">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Reason *</label><textarea name="reason" required minlength="5" maxlength="500"></textarea>
+<label>Approved amount (₹), used when approving</label><input type="number" step="0.01" min="0" name="amount" value="{{ payable }}" style="max-width:220px">
+<p class="row"><button name="decision" value="Approved">Approve</button><button class="ghost" name="decision" value="Clarification Required">Request clarification</button><button class="ghost" name="decision" value="Rejected">Reject</button></p>
+</form>{% endif %}
+<div class="row">
+{% if c.status == 'Submitted' %}<form method="post" action="/claims/{{ c.claim_id }}/review"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Start review</button></form>{% endif %}
+{% if open %}<form method="post" action="/claims/{{ c.claim_id }}/verify"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Re-run verification</button></form>{% endif %}
+{% if c.payment_status == 'Pending' %}<form method="post" action="/claims/{{ c.claim_id }}/pay"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Mark settlement paid</button></form>{% endif %}
+</div>
+{% endif %}
+</div>
+
+{% if verification and staff %}
+<div class="card"><details><summary>All {{ checks|length }} checks</summary><div class="scroll"><table><tr><th>Check</th><th>Finding</th><th>Weight</th><th>Result</th></tr>
+{% for k in checks %}<tr><td>{{ k.check_name }}</td><td>{{ k.detail }}</td><td>{{ k.weight }}</td><td>{{ badge(k.result) }}</td></tr>{% endfor %}</table></div></details></div>
+{% endif %}
+
+<div class="grid">
+<div class="card"><h2>Evidence</h2>
+{% for e in evidence %}<p><a href="/evidence/{{ e.evidence_id }}" target="_blank">{{ e.file_name }}</a> <span class="muted small">{{ e.evidence_type }} · {{ (e.file_size/1024)|round|int }} KB</span>
+{% if extracted.get(e.evidence_id) %}<br><span class="small muted">Read by OCR: {% for f, v in extracted[e.evidence_id] %}<span class="code">{{ f }}={{ v }}</span> {% endfor %}</span>{% endif %}</p>
+{% else %}<p class="muted">No evidence uploaded yet.</p>{% endfor %}
+{% if open and ('claims.create' in user.permissions or 'claims.decide' in user.permissions) %}
+<details><summary>Add evidence</summary><form method="post" action="/claims/{{ c.claim_id }}/evidence" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{ csrf }}">{% for field, kind, label in fields %}<label>{{ label }}</label><input type="file" name="{{ field }}" accept=".pdf,.jpg,.jpeg,.png">{% endfor %}
+<p><button>Upload and re-check</button></p></form></details>{% endif %}
+</div>
+<div class="card"><h2>Damaged parts</h2>
+{% if findings %}<table><tr><th>Part</th><th>Severity</th><th>Conf.</th><th>Source</th></tr>
+{% for a in findings %}<tr><td>{{ a.damaged_part }}</td><td>{{ badge(a.severity) }}</td><td>{{ a.confidence }}</td><td class="small muted">{{ a.source }}</td></tr>{% endfor %}</table>
+<p class="small muted">Derived from the text of the description and repair estimate. Photographs are not analysed visually.</p>
+{% else %}<p class="muted">No parts identified.</p>{% endif %}</div>
+{% if staff %}
+<div class="card"><h2>Relevant policy clauses <span class="muted small">retrieved by RAG</span></h2>
+{% for k in clauses %}<div class="clause"><b>{{ k.section }}</b><br><span class="small">{{ k.content }}</span><br><span class="small muted">{{ k.title }} · similarity {{ '%.2f'|format(k.similarity) }}</span></div>{% endfor %}</div>
+<div class="card"><h2>Similar past claims <span class="muted small">anonymised, context only</span></h2>
+{% for h in similar %}<p>{{ h.summary }}<br><span class="small muted">{{ h.outcome }} · settled {{ h.settled_amount|inr }} · similarity {{ h.similarity }}</span></p>{% endfor %}</div>
+{% endif %}
+</div>
+
+{% endblock %}

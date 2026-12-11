@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:60px auto">
+<h1>{{ error.code }} · {{ 'Not allowed' if error.code == 403 else error.name }}</h1>
+<p class="sub">{{ 'Your role does not have access to this page or record.' if error.code == 403 else error.description }}</p>
+<a class="btn" href="/">Go to your workspace</a></div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>AI Assistant</h1><p class="sub">Answers come from the policy documents (pgvector search) and your database records, written by a language model running on this computer.</p>
+<div class="two">
+<div class="card"><div id="chat">
+{% for h in history %}<div class="msg q">{{ h.question }}</div><div class="msg a">{{ h.answer }}</div>{% endfor %}
+</div>
+<div class="row" style="margin-bottom:10px">{% for s in ['What documents do I need for an accident claim?','Where can I claim in Bengaluru?','Is drunk driving covered?','What does zero depreciation mean?'] + (['What is the status of my claims?'] if user.customer_id else []) %}<button type="button" class="ghost small suggest">{{ s }}</button>{% endfor %}</div>
+<form id="ask" class="row"><input id="q" maxlength="500" placeholder="Ask about cover, exclusions, documents, garages…" style="flex:1" required><button id="send">Ask</button></form></div>
+<div class="card"><h2>Retrieved sources</h2><div id="sources" class="muted">Ask a question to see the clauses the answer is built from.</div></div>
+</div>
+<script>
+const chat = document.getElementById('chat'), q = document.getElementById('q'), send = document.getElementById('send'), sources = document.getElementById('sources');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+chat.scrollTop = chat.scrollHeight;
+function show(event, out) {
+  if (event.type === 'token') { if (out.dataset.wait) { out.textContent = ''; delete out.dataset.wait; } out.textContent += event.text; }
+  else if (event.type === 'replace') { delete out.dataset.wait; out.textContent = event.text; }
+  else if (event.type === 'done') out.append(el('div', 'small muted', `${event.engine} · ${(event.latency_ms/1000).toFixed(1)} s`));
+  else if (event.type === 'sources') {
+    sources.className = '';
+    sources.replaceChildren(...event.sources.map(s => { const d = el('div', 'clause');
+      d.append(el('b', '', `[${s.n}] ${s.section}`), el('div', 'small', s.content), el('div', 'small muted', `${s.title} · similarity ${s.similarity.toFixed(2)}`)); return d; }),
+      ...(event.centres.length ? [el('h3', '', `Centres from the database (${event.city})`), ...event.centres.map(c => el('p', 'small', `${c.name} · ${c.phone}`))] : []));
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+document.getElementById('ask').onsubmit = async e => {
+  e.preventDefault();
+  const question = q.value.trim(); if (!question) return;
+  chat.append(el('div', 'msg q', question));
+  const out = el('div', 'msg a', 'Searching the policy documents…'); out.dataset.wait = 1; chat.append(out);
+  q.value = ''; send.disabled = true;
+  try {
+    const res = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':'{{ csrf }}'}, body:JSON.stringify({question})});
+    if (!res.ok) throw new Error(res.status);
+    const reader = res.body.getReader(), decoder = new TextDecoder(); let buffer = '';
+    for (;;) {
+      const {done, value} = await reader.read(); if (done) break;
+      buffer += decoder.decode(value, {stream:true});
+      const lines = buffer.split('\n'); buffer = lines.pop();
+      lines.filter(Boolean).forEach(l => show(JSON.parse(l), out));
+    }
+  } catch (err) { out.textContent = 'The request failed. Reload the page and try again.'; }
+  send.disabled = false; q.focus();
+};
+document.querySelectorAll('.suggest').forEach(b => b.onclick = () => { q.value = b.textContent; document.getElementById('ask').requestSubmit(); });
+</script>
+{% endblock %}

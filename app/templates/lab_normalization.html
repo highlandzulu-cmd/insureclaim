@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "macros.html" import rows_table %}
+{% block content %}
+<p><a href="/lab">← DBMS Lab</a></p><h1>Normalization: 0NF → BCNF</h1><p class="sub">The steps of report section 5.2, as real tables in schema <span class="code">norm</span>.</p>
+{% for title, why, tables in steps %}<div class="card"><h2>{{ title }}</h2><p class="muted">{{ why }}</p>
+{% for name, rows in tables %}<h3 class="code">norm.{{ name }}</h3>{{ rows_table(rows) }}{% endfor %}</div>{% endfor %}
+{% endblock %}

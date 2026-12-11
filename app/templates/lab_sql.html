@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "macros.html" import rows_table %}
+{% block content %}
+<p><a href="/lab">← DBMS Lab</a></p><h1>SQL console</h1><p class="sub">Runs as the database role <span class="code">ic_readonly</span>: SELECT only, read-only transaction, 3 second limit. Password hashes are not granted.</p>
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><textarea name="sql" class="code" style="min-height:130px">{{ sql }}</textarea><p><button>Run query</button></p></form>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+{% if rows is not none %}<div class="card">{{ rows_table(rows) }}</div>{% endif %}
+{% endblock %}

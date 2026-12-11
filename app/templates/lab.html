@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>DBMS Lab</h1><p class="sub">Every database concept in this project, running on the live data.</p>
+<div class="row" style="margin-bottom:16px"><a class="btn" href="/lab/schema">Schema explorer</a><a class="btn" href="/lab/normalization">Normalization 0NF → BCNF</a><a class="btn" href="/lab/sql">SQL console</a></div>
+<div class="grid">
+<div class="card"><h2>Queries</h2>{% for key, q in queries.items() %}<p style="margin:7px 0"><a href="/lab/query/{{ key }}">{{ q[0] }}</a><br><span class="small muted">{{ q[1] }}</span></p>{% endfor %}</div>
+<div class="card"><h2>Integrity: try to break the database</h2><p class="small muted">Each statement should be refused. Everything is rolled back.</p>
+{% for key, demo in demos.items() %}<form method="post" action="/lab/demo/{{ key }}" style="margin:9px 0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">{{ demo[0] }}</button><br><span class="small muted">{{ demo[1] }}</span></form>{% endfor %}</div>
+<div class="card"><h2>Transactions, security, performance</h2>
+{% for url, label, about in [('/lab/transaction','Atomic rollback','A valid claim plus an invalid evidence row: nothing is saved'),('/lab/rls','Row Level Security','Same query, different identity, different rows'),('/lab/index-demo','Index vs sequential scan','EXPLAIN ANALYZE on 200,000 rows')] %}
+<form method="post" action="{{ url }}" style="margin:9px 0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">{{ label }}</button><br><span class="small muted">{{ about }}</span></form>{% endfor %}</div>
+</div>
+{% endblock %}

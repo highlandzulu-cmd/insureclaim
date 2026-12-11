@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import rows_table %}
+{% block content %}
+<p><a href="/lab">← DBMS Lab</a></p><h1>{{ title }}</h1><p class="sub">{{ about }}</p>
+{% if sql %}<pre>{{ sql }}</pre>{% endif %}
+{% if rejected %}<div class="flash {{ 'good' if code else 'bad' }}"><b>{{ 'Refused by PostgreSQL' if code else 'Result' }}</b>{% if code %} (SQLSTATE {{ code }}){% endif %}: {{ rejected }}</div>{% endif %}
+{% if steps %}<div class="card">{% for s in steps %}<div class="code">{{ s }}</div>{% endfor %}</div>{% endif %}
+{% if rows is defined %}<div class="card">{{ rows_table(rows) }}</div>{% endif %}
+{% for label, lines in plans or [] %}<div class="card"><h2>{{ label }}</h2><pre>{{ lines|join('\n') }}</pre></div>{% endfor %}
+{% endblock %}

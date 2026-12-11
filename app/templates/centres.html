@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Where to claim</h1><p class="sub">Cashless garages, branches and claim desks. Sample data for demonstration.</p>
+<form class="row" style="margin-bottom:16px">
+<select name="city"><option value="">All cities</option>{% for x in cities %}<option {{ 'selected' if x == city }}>{{ x }}</option>{% endfor %}</select>
+<select name="type"><option value="">All types</option>{% for x in ['Cashless Garage','Branch Office','Claim Desk'] %}<option {{ 'selected' if x == kind }}>{{ x }}</option>{% endfor %}</select>
+<select name="make"><option value="">Any vehicle make</option>{% for x in makes %}<option {{ 'selected' if x == make }}>{{ x }}</option>{% endfor %}</select>
+<button>Search</button></form>
+<div class="grid">{% for c in centres %}<div class="card"><h2>{{ c.name }}</h2><p class="small muted">{{ c.centre_type }}</p>
+<p>{{ c.address }}, {{ c.city }} {{ c.pincode }}<br>{{ c.phone }}<br>{{ c.open_hours }}</p>{% if c.makes %}<p class="small muted">Repairs: {{ c.makes }}</p>{% endif %}</div>
+{% else %}<p class="muted">No centre matches these filters.</p>{% endfor %}</div>
+{% endblock %}

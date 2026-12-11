@@ -1,0 +1,18 @@
+{% macro badge(value) %}<span class="badge {{ value.split()[0] }}">{{ value }}</span>{% endmacro %}
+
+{% macro claim_table(claims, staff=true) %}
+<div class="scroll"><table>
+<tr><th>Claim</th>{% if staff %}<th>Customer</th>{% endif %}<th>Vehicle</th><th>Type</th><th>Incident</th><th>Amount</th><th>Score</th><th>Status</th></tr>
+{% for c in claims %}<tr>
+<td><a href="/claims/{{ c.claim_id }}">{{ c.claim_no }}</a></td>{% if staff %}<td>{{ c.customer }}</td>{% endif %}
+<td>{{ c.registration_no }}</td><td>{{ c.claim_type }}</td><td>{{ c.incident_date|d }}</td><td>{{ c.claimed_amount|inr }}</td>
+<td>{{ c.score|round|int if c.score is not none else '—' }}</td><td>{{ badge(c.status) }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No claims to show.</td></tr>{% endfor %}
+</table></div>
+{% endmacro %}
+
+{% macro rows_table(rows) %}
+{% if rows %}<div class="scroll"><table><tr>{% for k in rows[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr>
+{% for r in rows %}<tr>{% for v in r.values() %}<td>{{ '—' if v is none else v }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+{% else %}<p class="muted">No rows.</p>{% endif %}
+{% endmacro %}

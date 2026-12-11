@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+{% if failure %}<div class="flash bad"><b>Claim not saved.</b> {{ failure }}. The transaction was rolled back: no claim or evidence rows were written.</div>{% endif %}
+<div class="two">
+<form class="card" method="post" enctype="multipart/form-data" id="f">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<h1>File a claim</h1><p class="sub">Add your documents and we fill in the details. You check them and submit.</p>
+<h2><span class="num">1</span> Add your documents</h2>
+<div class="drops">
+{% for field, kind, label in fields %}<label class="drop">{{ label }}<span class="small muted">{{ 'Photo of the damage' if field == 'image' else 'Photo, scan or PDF' }}</span><input type="file" name="{{ field }}" accept=".pdf,.jpg,.jpeg,.png" {{ 'multiple' if field == 'image' }}></label>{% endfor %}
+</div>
+<div id="found" class="flash good" hidden></div>
+<h2><span class="num">2</span> Check the details</h2>
+<label>Policy *</label><select name="policy_id" required>
+{% for p in policies %}<option value="{{ p.policy_id }}" {{ 'selected' if form.get('policy_id') == p.policy_id|string }}>{{ p.policy_number }} · {{ p.registration_no }} · {{ p.status }}</option>{% endfor %}</select>
+<div class="row"><div style="flex:1"><label>Claim type *</label><select name="claim_type" style="width:100%">{% for t in ['Collision','Theft','Fire','Third Party','Natural Calamity'] %}<option {{ 'selected' if form.get('claim_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+<div style="flex:1"><label>Incident date *</label><input type="date" name="incident_date" max="{{ today }}" required value="{{ form.get('incident_date','') }}" style="width:100%"></div></div>
+<label>Where did it happen?</label><input name="incident_location" maxlength="150" value="{{ form.get('incident_location','') }}">
+<label>What happened, in your own words? * <span class="muted">at least 20 characters, name the damaged parts</span></label>
+<textarea name="description" minlength="20" maxlength="2000" required>{{ form.get('description','') }}</textarea>
+<label>Claimed amount (₹) *</label><input type="number" name="claimed_amount" min="1" step="0.01" required value="{{ form.get('claimed_amount','') }}">
+<label>Preferred garage / claim centre</label><select name="centre_id"><option value="">Decide later</option>
+{% for c in centres %}<option value="{{ c.centre_id }}">{{ c.city }} · {{ c.name }}</option>{% endfor %}</select>
+<p class="row"><button>Submit claim</button><a class="btn ghost" href="/home">Cancel</a></p>
+</form>
+<div class="card"><h2>Pre-submission checks</h2><table id="checks"></table>
+<p class="small muted">The same rules are enforced again by the server and by database triggers.</p></div>
+</div>
+<script>
+const form = document.getElementById('f'), table = document.getElementById('checks');
+let timer;
+async function check() {
+  const d = Object.fromEntries(['policy_id','incident_date','description','claimed_amount'].map(n => [n, form.elements[n].value]));
+  const res = await fetch('/api/precheck', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':'{{ csrf }}'}, body:JSON.stringify(d)});
+  if (!res.ok) return;
+  table.replaceChildren(...(await res.json()).map(c => {
+    const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), s = document.createElement('span');
+    a.textContent = c.check; s.textContent = c.ok ? 'Pass' : 'Fail'; s.className = 'badge ' + (c.ok ? 'Match' : 'Mismatch');
+    b.append(s); tr.append(a, b); return tr;
+  }));
+}
+const found = document.getElementById('found');
+async function readDocuments() {
+  const body = new FormData();
+  for (const name of ['police', 'estimate']) if (form.elements[name].files[0]) body.append(name, form.elements[name].files[0]);
+  if (![...body.keys()].length) return;
+  found.hidden = false; found.className = 'flash good'; found.textContent = 'Reading your documents…';
+  const res = await fetch('/api/read-documents', {method:'POST', headers:{'X-CSRF-Token':'{{ csrf }}'}, body});
+  if (!res.ok) { found.className = 'flash bad'; found.textContent = 'Could not read the documents. Please type the details.'; return; }
+  const d = await res.json(), done = [];
+  for (const [name, label] of [['policy_id','policy'],['incident_date','date'],['claimed_amount','amount'],['incident_location','place']]) {
+    if (d[name] === null || d[name] === undefined) continue;
+    const input = form.elements[name];
+    if (name === 'policy_id' || !input.value || input.dataset.auto) { input.value = d[name]; input.dataset.auto = 1; input.classList.add('auto'); done.push(label); }
+  }
+  const lines = [done.length ? 'Filled in from your documents: ' + done.join(', ') + '. Please check them.' : 'Nothing new could be filled in.'];
+  if (d.registration_no) lines.push('Vehicle on the documents: ' + d.registration_no);
+  if (d.parts.length) lines.push('The estimate lists: ' + d.parts.join(', '));
+  found.className = 'flash ' + (d.problems.length ? 'bad' : 'good');
+  found.replaceChildren(...lines.concat(d.problems).map(t => Object.assign(document.createElement('div'), {textContent: t})));
+  check();
+}
+for (const name of ['police', 'estimate']) form.elements[name].addEventListener('change', readDocuments);
+form.addEventListener('input', e => { if (e.target.type !== 'file') { delete e.target.dataset.auto; e.target.classList.remove('auto'); } });
+form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(check, 300); });
+check();
+</script>
+{% endblock %}

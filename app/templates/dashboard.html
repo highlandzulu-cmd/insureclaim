@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "macros.html" import claim_table %}
+{% block content %}
+<h1>Claims overview</h1><p class="sub">Live figures from SQL views over claims, verifications and settlements.</p>
+<div class="kpis">
+<div class="kpi"><span>Submitted</span><b>{{ s.submitted }}</b></div><div class="kpi a"><span>Under review</span><b>{{ s.under_review }}</b></div>
+<div class="kpi g"><span>Approved</span><b>{{ s.approved }}</b></div><div class="kpi r"><span>Rejected</span><b>{{ s.rejected }}</b></div>
+<div class="kpi v"><span>Open claimed value</span><b>{{ s.open_value|inr }}</b></div><div class="kpi"><span>Settlements pending</span><b>{{ s.pending_settlement|inr }}</b></div>
+<div class="kpi a"><span>Avg. decision time</span><b>{{ s.avg_days if s.avg_days is not none else '—' }} days</b></div>
+</div>
+<div class="card"><div class="row between"><h2>Claims awaiting decision</h2><a href="/claims">See all claims →</a></div>{{ claim_table(queue) }}</div>
+<div class="grid">
+{% set top = monthly|map(attribute='amount')|max if monthly else 1 %}
+<div class="card"><h2>Claimed value by incident month</h2>{% for r in monthly %}<div class="bar"><span>{{ r.label }}</span><span><i style="width:{{ 100*r.amount/top }}%"></i></span><span>{{ r.amount|inr }}</span></div>{% endfor %}</div>
+{% set most = by_type|map(attribute='n')|max if by_type else 1 %}
+<div class="card"><h2>Claims by type</h2>{% for r in by_type %}<div class="bar"><span>{{ r.label }}</span><span><i style="width:{{ 100*r.n/most }}%"></i></span><span>{{ r.n }}</span></div>{% endfor %}</div>
+<div class="card"><h2>Recent activity <span class="muted small">audit_logs</span></h2>{% for a in activity %}<p style="margin:6px 0"><b>{{ a.operation }}</b> {{ a.table_name }} #{{ a.record_id }} <span class="muted small">{{ a.logged_at.astimezone().strftime('%d %b %H:%M') }}</span></p>{% endfor %}</div>
+</div>
+{% endblock %}

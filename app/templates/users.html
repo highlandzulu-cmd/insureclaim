@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "macros.html" import rows_table %}
+{% block content %}
+<h1>Users and roles</h1><p class="sub">Role-based access control stored in the database.</p>
+<div class="card"><h2>Role permissions</h2>{{ rows_table(matrix) }}</div>
+<div class="card"><h2>Accounts</h2>{{ rows_table(users) }}</div>
+<div class="card"><h2>Add an employee</h2><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="grid"><div><label>Name</label><input name="name" required></div><div><label>Email</label><input name="email" type="email" required></div>
+<div><label>Role</label><select name="role"><option value="officer">Claims officer</option><option value="admin">Administrator</option></select></div>
+<div><label>Password (8+)</label><input name="password" type="password" minlength="8" required></div></div><button>Create account</button></form></div>
+{% endblock %}

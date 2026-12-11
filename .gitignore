@@ -1,0 +1,9 @@
+.venv/
+.pgdata/
+.secret
+uploads/
+uploads_test/
+*.log
+__pycache__/
+docs/InsureClaim_Report_Chapters.docx
+.DS_Store

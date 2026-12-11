@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}InsureClaim{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+{% if user %}
+<header>
+  <a class="brand" href="/"><span class="logo">IC</span> InsureClaim</a>
+  <nav>
+  {% macro tab(href, label, also='') %}<a href="{{ href }}" class="{{ 'on' if request.path == href or (also and request.path.startswith(also) and request.path != '/claims/new') else '' }}">{{ label }}</a>{% endmacro %}
+  {% if user.role == 'customer' %}{{ tab('/home','Home','/claims/') }}{{ tab('/claims/new','File a claim') }}{{ tab('/assistant','Ask') }}
+  {% else %}{{ tab('/dashboard','Claims','/claims') }}{{ tab('/lab','Database Lab','/lab/') }}{% endif %}
+  </nav>
+  {% if user.role != 'customer' %}
+  <details class="menu"><summary>{{ 'Admin' if user.role == 'admin' else 'More' }} ▾</summary><div>
+    {% for href, label, perm in [('/users','Users','users.manage'),('/audit','Audit log','audit.view'),('/policies','Policies','policies.manage'),
+         ('/knowledge','Knowledge base','claims.read_all'),('/assistant','Ask the assistant','assistant.use'),('/centres','Where to claim','assistant.use')] %}
+    {% if perm in user.permissions %}<a href="{{ href }}">{{ label }}</a>{% endif %}{% endfor %}
+  </div></details>
+  {% endif %}
+  <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <span>{{ user.name }} · {{ user.role|title }}</span><button class="ghost">Sign out</button></form>
+</header>
+{% endif %}
+{% block body %}<main>
+  {% for category, text in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ text }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>{% endblock %}
+</body></html>

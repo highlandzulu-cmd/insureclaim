@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import claim_table %}
+{% block content %}
+<h1>{{ 'My claims' if user.role == 'customer' else 'All claims' }}</h1>
+<form class="row" style="margin:12px 0 16px">
+<input name="q" placeholder="Claim no, customer, vehicle" value="{{ search }}">
+<select name="status"><option value="">All statuses</option>{% for s in ['Submitted','Under Review','Approved','Rejected'] %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select>
+<button>Filter</button></form>
+<div class="card">{{ claim_table(claims, user.role != 'customer') }}</div>
+{% endblock %}
