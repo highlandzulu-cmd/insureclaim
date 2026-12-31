@@ -66,10 +66,10 @@ def find_dates(text):
 
 def extract_fields(text):
     fields = []
-    # OCR often confuses 0/O and 1/I; the plate format says which one each position must be
-    to_digit, to_letter = str.maketrans("OIl", "011"), str.maketrans("01", "OI")
+    # OCR often confuses 0/O, 1/I and 5/S; the plate format says which one each position must be
+    to_digit, to_letter = str.maketrans("OIlS", "0115"), str.maketrans("01", "OI")
     for state, rto, series, number in re.findall(
-            r"\b([A-Z]{2})[ -]?([0-9OIl]{2})[ -]?([A-Z01]{1,3}?)[ -]?([0-9OIl]{4})\b", text):
+            r"\b([A-Z]{2})[ -]?([0-9OIlS]{2})[ -]?([A-Z01]{1,3}?)[ -]?([0-9OIlS]{4})\b", text):
         fields.append(("registration_no",
                        state + rto.translate(to_digit) + series.translate(to_letter) + number.translate(to_digit)))
     fields += [("date", d.isoformat()) for d in sorted(find_dates(text))]

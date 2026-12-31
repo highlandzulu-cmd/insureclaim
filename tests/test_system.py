@@ -122,7 +122,7 @@ class Workflow(unittest.TestCase):
                 "description": "A van hit my car from behind and damaged the rear bumper and tail light."}
         if files:
             folder = ROOT / "data" / "sample_evidence"
-            for field, name in [("image", "damage_photo.png"), ("police", "police_report_scan.png"),
+            for field, name in [("image", "damage_photo.jpg"), ("police", "police_report_scan.png"),
                                 ("estimate", "repair_estimate.pdf")]:
                 data[field] = (io.BytesIO((folder / name).read_bytes()), name)
         return post(client("customer"), "/claims/new", **data)

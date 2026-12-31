@@ -68,6 +68,8 @@ db/03_security.sql            GRANT / REVOKE and Row Level Security
 db/04_normalization_demo.sql  0NF -> BCNF as real tables
 app/                          web application (rag.py = retrieval, pipeline.py = OCR and scoring, lab.py = DBMS Lab)
 data/knowledge/               policy wording, claim guideline, FAQ (indexed into pgvector)
+sample_docs.py                draws the sample police report and repair estimate (clearly marked, fictional)
+data/assets/                  real damage photo, CC BY 2.0 (see CREDITS.md)
 data/sample_evidence/         files to upload during the demonstration
 docs/VIVA.md                  demo script, viva questions, changes the report needs
 ```

@@ -32,7 +32,18 @@ def running():
     return subprocess.run([tool("pg_ctl"), "-D", str(PGDATA), "status"], capture_output=True).returncode == 0
 
 
+def clear_stale_lock():
+    """After a crash or restart the lock file can name a process id that now belongs to another program."""
+    lock = PGDATA / "postmaster.pid"
+    if os.name == "posix" and lock.exists():
+        pid = lock.read_text().split()[0]
+        owner = subprocess.run(["ps", "-p", pid, "-o", "command="], capture_output=True, text=True).stdout
+        if "postgres" not in owner:
+            lock.unlink()
+
+
 def start():
+    clear_stale_lock()
     if not (PGDATA / "PG_VERSION").exists():
         subprocess.run([tool("initdb"), "-D", str(PGDATA), "-U", SUPER, "--auth=trust", "-E", "UTF8"], check=True,
                        capture_output=True)

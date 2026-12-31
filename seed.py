@@ -8,42 +8,19 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from werkzeug.security import generate_password_hash
 
+import sample_docs
 from app import db, pipeline, rag
 
 ROOT = Path(__file__).resolve().parent
 DEMO_PASSWORD = "Demo@123"          # local demo accounts only
 SAMPLE_DAY = date.today() - timedelta(days=2)   # keeps the upload samples recent on every reset
 
-
-# ---------------------------------------------------------------- tiny document generators
-def text_pdf(path, lines):
-    """A minimal one-page PDF with a real text layer."""
-    esc = lambda s: s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-    body = "BT /F1 12 Tf 50 780 Td 18 TL " + " ".join(f"({esc(l)}) Tj T*" for l in lines) + " ET"
-    objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-               "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-               "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-               f"<< /Length {len(body)} >>\nstream\n{body}\nendstream"]
-    out, offsets = "%PDF-1.4\n", []
-    for n, obj in enumerate(objects, 1):
-        offsets.append(len(out))
-        out += f"{n} 0 obj\n{obj}\nendobj\n"
-    xref = len(out)
-    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n" + "".join(f"{o:010d} 00000 n \n" for o in offsets)
-    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
-    path.write_bytes(out.encode("latin-1"))
+GARAGES = {3: ("Deccan Auto Care", "80 Feet Road, Koramangala, Bengaluru 560034"),        # centre_id -> letterhead
+           4: ("Sapphire Motors", "Outer Ring Road, Marathahalli, Bengaluru 560037"),
+           7: ("Palace City Garage", "Hunsur Road, Mysuru 570017")}
 
 
-def scan_png(path, lines):
-    """A 'scanned' document: an image of text, so that OCR really has to read it."""
-    image = Image.new("RGB", (1240, 120 + 58 * len(lines)), "white")
-    draw = ImageDraw.Draw(image)
-    font = ImageFont.load_default(size=32)
-    for i, line in enumerate(lines):
-        draw.text((70, 60 + 58 * i), line, fill="black", font=font)
-    image.save(path)
-
-
+# ---------------------------------------------------------------- evidence for the seeded claims
 def photo_png(path, label):
     """Placeholder damage photograph (a drawing, clearly marked as a sample)."""
     image = Image.new("RGB", (900, 560), "#9fb3c8")
@@ -56,16 +33,6 @@ def photo_png(path, label):
     d.line([(150, 300), (195, 330), (165, 345), (215, 372)], fill="#111827", width=7)
     d.text((30, 25), f"SAMPLE PHOTO - {label}", fill="#111827", font=ImageFont.load_default(size=34))
     image.save(path)
-
-
-def police_lines(fir, reg, day, place):
-    return ["KARNATAKA POLICE - SAMPLE REPORT (fictional)", f"FIR No: {fir}", f"Date of incident: {day:%d-%m-%Y}",
-            f"Vehicle registration: {reg}", f"Place: {place}", "Statement recorded. No injuries reported."]
-
-
-def estimate_lines(reg, items):
-    return ["SAMPLE GARAGE - REPAIR ESTIMATE (fictional)", f"Vehicle registration: {reg}", ""] + \
-           [f"{name} ........ Rs. {amount}" for name, amount in items] + ["", f"Total: Rs. {sum(a for _, a in items)}"]
 
 
 def make_evidence(conn, claim_id, kind, file_name, maker, *args):
@@ -207,9 +174,9 @@ def seed():
                 (cust, veh, pol, centre, day, place, text, amount, day)).fetchone()["claim_id"]
             make_evidence(conn, cid, "Image", f"damage_{cid}.png", photo_png, f"claim {cid}")
             if police:
-                make_evidence(conn, cid, "Police Report", "police.png", scan_png,
-                              police_lines(f"{200 + cid}/2026", reg, day, place))
-            make_evidence(conn, cid, "Repair Estimate", "repair.pdf", text_pdf, estimate_lines(reg, items))
+                make_evidence(conn, cid, "Police Report", "police.png", sample_docs.police_report,
+                              f"{200 + cid}/2026", reg, day, place)
+            make_evidence(conn, cid, "Repair Estimate", "repair.pdf", sample_docs.repair_estimate, reg, items, day, GARAGES[centre])
             if n == 4:
                 conn.execute("UPDATE claims SET claim_type = 'Natural Calamity' WHERE claim_id = %s", (cid,))
         pipeline.verify_claim(cid)
@@ -229,6 +196,9 @@ def seed():
     samples = ROOT / "data" / "sample_evidence"
     samples.mkdir(parents=True, exist_ok=True)
     day = SAMPLE_DAY
-    photo_png(samples / "damage_photo.png", "rear damage")
-    scan_png(samples / "police_report_scan.png", police_lines("318/2026", "KA03AB1234", day, "Jayanagar 12th Main"))
-    text_pdf(samples / "repair_estimate.pdf", estimate_lines("KA03AB1234", [("Rear bumper replacement", 17000), ("Tail light", 8000)]))
+    sample_docs.damage_photo(samples / "damage_photo.jpg")
+    sample_docs.police_report(samples / "police_report_scan.png", "318/2026", "KA03AB1234", day, "Jayanagar 12th Main",
+                              "The complainant states that the car was waiting in traffic when a goods van hit it from behind."
+                              " The rear bumper and tail light were damaged.")
+    sample_docs.repair_estimate(samples / "repair_estimate.pdf", "KA03AB1234",
+                                [("Rear bumper replacement", 17000), ("Tail light", 8000)], day)
