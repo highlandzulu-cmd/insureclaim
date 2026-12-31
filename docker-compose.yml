@@ -1,0 +1,9 @@
+name: insureclaim
+services:
+  app:
+    build: .
+    image: insureclaim
+    ports:
+      - "127.0.0.1:${PORT:-5050}:5050"        # reachable from this laptop only
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434

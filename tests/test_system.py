@@ -17,6 +17,7 @@ import manage  # noqa: E402
 import seed  # noqa: E402
 from app import app, db, lab, pipeline, rag  # noqa: E402
 
+SAMPLE = seed.SAMPLE_DAY.isoformat()
 manage_uploads = ROOT / "uploads_test"
 pipeline.UPLOADS = manage_uploads
 import app as web  # noqa: E402
@@ -131,14 +132,14 @@ class Workflow(unittest.TestCase):
                    " (SELECT count(*) FROM audit_logs) AS a")
 
     def test_full_lifecycle_submit_ocr_verify_approve_pay(self):
-        r = self.submit(101, "2026-12-08")
+        r = self.submit(101, SAMPLE)
         self.assertEqual(r.status_code, 302, r.get_data(as_text=True)[:2000])
         cid = int(r.headers["Location"].rsplit("/", 1)[1])
         fields = one("""SELECT string_agg(field_name || '=' || field_value, ' ') AS f FROM extracted_document_data x
                         JOIN evidence e USING (evidence_id) WHERE e.claim_id = %s AND e.evidence_type = 'Police Report'""",
                      (cid,))["f"]
         self.assertIn("registration_no=KA03AB1234", fields, "OCR should read the scanned police report")
-        self.assertIn("date=2026-12-08", fields)
+        self.assertIn(f"date={SAMPLE}", fields)
         score = float(one("SELECT consistency_score AS s FROM verifications WHERE claim_id = %s", (cid,))["s"])
         self.assertGreaterEqual(score, 90, one("SELECT mismatches, missing_information FROM v_verifications WHERE claim_id=%s", (cid,)))
 
@@ -172,8 +173,8 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.submit(103, "2026-11-20", files=False).status_code, 403)
 
     def test_reused_evidence_is_flagged(self):
-        r1 = self.submit(101, "2026-12-08")
-        r2 = self.submit(101, "2026-12-08")
+        r1 = self.submit(101, SAMPLE)
+        r2 = self.submit(101, SAMPLE)
         cid = int(r2.headers["Location"].rsplit("/", 1)[1])
         self.assertEqual(r1.status_code, 302)
         self.assertIn("Identical file", one("SELECT mismatches FROM v_verifications WHERE claim_id = %s", (cid,))["mismatches"])
@@ -218,7 +219,7 @@ class Simpler(unittest.TestCase):
     def test_documents_fill_the_form_without_saving_anything(self):
         before = one("SELECT (SELECT count(*) FROM claims) AS c, (SELECT count(*) FROM evidence) AS e")
         d = self.read()
-        self.assertEqual((d["policy_id"], d["incident_date"], d["claimed_amount"]), (101, "2026-12-08", "25000"))
+        self.assertEqual((d["policy_id"], d["incident_date"], d["claimed_amount"]), (101, SAMPLE, "25000"))
         self.assertEqual(d["parts"], ["Rear Bumper", "Tail Light"])
         self.assertNotIn("description", d)
         self.assertEqual(before, one("SELECT (SELECT count(*) FROM claims) AS c, (SELECT count(*) FROM evidence) AS e"))

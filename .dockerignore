@@ -1,0 +1,10 @@
+.git
+.venv
+.pgdata
+.secret
+uploads
+uploads_test
+*.log
+**/__pycache__
+**/.DS_Store
+docs

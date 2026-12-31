@@ -2,7 +2,7 @@
 import hashlib
 import random
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -12,6 +12,7 @@ from app import db, pipeline, rag
 
 ROOT = Path(__file__).resolve().parent
 DEMO_PASSWORD = "Demo@123"          # local demo accounts only
+SAMPLE_DAY = date.today() - timedelta(days=2)   # keeps the upload samples recent on every reset
 
 
 # ---------------------------------------------------------------- tiny document generators
@@ -227,7 +228,7 @@ def seed():
     # ------------------------------------------------------------ files to upload during a live demonstration
     samples = ROOT / "data" / "sample_evidence"
     samples.mkdir(parents=True, exist_ok=True)
-    day = date(2026, 12, 8)
+    day = SAMPLE_DAY
     photo_png(samples / "damage_photo.png", "rear damage")
     scan_png(samples / "police_report_scan.png", police_lines("318/2026", "KA03AB1234", day, "Jayanagar 12th Main"))
     text_pdf(samples / "repair_estimate.pdf", estimate_lines("KA03AB1234", [("Rear bumper replacement", 17000), ("Tail light", 8000)]))
